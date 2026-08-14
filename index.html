@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100 select-none">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Work & Break Tracker Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230f172a' stroke='%2310b981' stroke-width='8'/><path d='M50 22V50L68 62' stroke='%2334d399' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='50' cy='50' r='5' fill='%236ee7b7'/></svg>">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['JetBrains Mono', 'monospace'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            glow: '0 0 50px -12px rgba(16, 185, 129, 0.25)',
+            mint: '0 10px 30px -10px rgba(16, 185, 129, 0.2)',
+            lock: '0 0 60px -15px rgba(59, 130, 246, 0.3)',
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    .perspective-1000 { perspective: 1000px; }
+    .preserve-3d { transform-style: preserve-3d; }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .flip-card-inner { transition: transform 0.85s cubic-bezier(0.34, 1.25, 0.64, 1); }
+  </style>
+</head>
+<body class="h-full flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black antialiased font-sans min-h-screen overflow-x-hidden">
+
+  <!-- ========================================== -->
+  <!-- MODAL / OVERLAY DE BLOQUEO (LOCK SCREEN)   -->
+  <!-- ========================================== -->
+  <div id="lock-screen-overlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-3xl hidden flex-col items-center justify-center p-6 transition-all duration-500">
+    <!-- Keep-Alive Pulse Element -->
+    <div class="absolute top-6 right-6 flex items-center gap-2 bg-blue-950/60 border border-blue-800/50 px-3.5 py-1.5 rounded-full text-xs text-blue-300 font-mono">
+      <span class="w-2.5 h-2.5 rounded-full bg-blue-400 animate-ping"></span>
+      <span>Anti-Suspensión Activo</span>
+    </div>
+
+    <div class="max-w-lg w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-8 text-center shadow-lock relative overflow-hidden">
+      <div class="absolute -top-20 -left-20 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <div class="inline-flex p-3 bg-blue-500/10 text-blue-400 rounded-2xl mb-4 border border-blue-500/20">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+      </div>
+
+      <p class="text-xs font-mono uppercase tracking-widest text-blue-400 font-semibold mb-1" id="lock-portfolio-tag">CARTERA CMR FALABELLA</p>
+      <h2 class="text-2xl font-bold text-white mb-2" id="lock-reason-display">EN PAUSA / BREAK</h2>
+      
+      <div id="lock-time-live" class="font-mono text-4xl font-extrabold text-slate-100 my-4 tracking-tight">
+        00:00:00
+      </div>
+
+      <!-- Supervisor Custom Note Box -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 my-5 text-left">
+        <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-1">Nota para Supervisor:</p>
+        <p id="lock-note-display" class="text-sm font-medium text-slate-200 italic">"Sin observaciones adicionales"</p>
+      </div>
+
+      <!-- Return Action -->
+      <button onclick="deactivateLockScreen()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+        </svg>
+        <span>Desbloquear y Volver a Trabajar</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D Perspective Wrapper -->
+  <div class="perspective-1000 w-full max-w-md my-auto">
+    
+    <!-- Flippable Container -->
+    <div id="card-inner" class="flip-card-inner relative w-full preserve-3d">
+
+      <!-- ========================================== -->
+      <!-- LADO FRONTAL: SHIFT TRACKER (Dark Premium) -->
+      <!-- ========================================== -->
+      <main class="w-full bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/30 relative overflow-hidden backface-hidden">
+        
+        <!-- Ambient Light Effects -->
+        <div class="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- Header & Live Clock -->
+        <header class="flex items-center justify-between border-b border-slate-800/60 pb-5">
+          <div>
+            <p id="current-day-text" class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Cargando...</p>
+            <h1 class="text-lg font-bold text-slate-100 tracking-tight">Smart Shift Tracker</h1>
+          </div>
+          <div id="live-time" class="font-mono text-sm font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-3 py-1.5 rounded-full shadow-inner">
+            --:--:--
+          </div>
+        </header>
+
+        <!-- Portfolio Selector Switcher -->
+        <div class="mt-4 bg-slate-950/60 p-2 rounded-2xl border border-slate-800/60 flex items-center justify-between">
+          <label for="portfolio-select" class="text-xs font-medium text-slate-400 pl-2">Cartera:</label>
+          <select id="portfolio-select" onchange="changePortfolio(this.value)" class="bg-slate-900 text-slate-200 border border-slate-700 text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-emerald-500 font-semibold">
+            <option value="CMR_FALABELLA">CMR Falabella</option>
+            <option value="CARTERA_GENERAL">Cartera Especial (9:00 - 6:00)</option>
+          </select>
+        </div>
+
+        <!-- Main Display / Countdown -->
+        <section class="my-6 text-center">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 border transition-all duration-300" id="status-badge">
+            <span class="w-2 h-2 rounded-full animate-pulse" id="status-dot"></span>
+            <span id="status-text">Evaluando horario...</span>
+          </div>
+
+          <div class="space-y-1">
+            <p id="timer-label" class="text-xs text-slate-400 uppercase tracking-wider font-medium">Tiempo para Salir</p>
+            <div id="countdown-display" class="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-slate-300 py-2">
+              00h 00m 00s
+            </div>
+          </div>
+
+          <!-- Shift Progress Bar -->
+          <div class="mt-5 space-y-2">
+            <div class="flex justify-between text-xs font-medium text-slate-400 px-1">
+              <span>Progreso de Jornada</span>
+              <span id="progress-percent" class="font-mono text-emerald-400 font-bold">0%</span>
+            </div>
+            <div class="w-full bg-slate-800/80 rounded-full h-3 p-0.5 border border-slate-700/50">
+              <div id="progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500 shadow-glow" style="width: 0%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Action Grid: Flip Card & Lock Screen -->
+        <div class="grid grid-cols-5 gap-2 mb-5">
+          <button onclick="flipCard()" class="col-span-4 py-3 px-4 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-500/50 text-emerald-300 font-medium text-sm rounded-2xl transition-all duration-300 flex items-center justify-center gap-2.5 group shadow-lg">
+            <svg class="w-4 h-4 text-emerald-400 group-hover:rotate-180 transition-transform duration-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Gestor de Breaks</span>
+            <span id="break-badge-status" class="ml-auto text-[10px] bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 px-2 py-0.5 rounded-full font-mono">Disponibles</span>
+          </button>
+
+          <button onclick="openLockPrompt()" title="Bloquear Pantalla / Aviso Supervisor" class="col-span-1 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 hover:border-blue-500/50 text-blue-400 rounded-2xl flex items-center justify-center transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Schedule Info Footer -->
+        <footer class="bg-slate-950/50 rounded-2xl p-3.5 border border-slate-800/50 flex items-center justify-between text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>Horario Laboral</span>
+          </div>
+          <span id="today-schedule" class="font-mono font-medium text-slate-200">--:-- - --:--</span>
+        </footer>
+      </main>
+
+      <!-- ========================================== -->
+      <!-- LADO TRASERO: BREAK MANAGER (Pastel Mint)  -->
+      <!-- ========================================== -->
+      <section class="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-emerald-50/95 via-slate-50/95 to-emerald-100/90 backdrop-blur-2xl border border-emerald-200/80 rounded-3xl p-6 sm:p-8 shadow-2xl rotate-y-180 backface-hidden flex flex-col justify-between text-slate-800">
+        
+        <!-- Header Break Manager -->
+        <header class="flex items-center justify-between border-b border-emerald-200/60 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h2 class="text-lg font-bold text-slate-800 tracking-tight">Gestor de Breaks</h2>
+            </div>
+            <p id="break-day-info" class="text-xs text-slate-500 mt-0.5">Asignación diaria de descansos</p>
+          </div>
+          <button onclick="flipCard()" class="p-2 bg-white/80 hover:bg-white text-slate-600 hover:text-slate-900 border border-emerald-200 rounded-full transition-all shadow-sm flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </header>
+
+        <!-- Active Break Indicator -->
+        <div id="active-break-banner" class="my-3 py-2 px-3.5 bg-emerald-100/70 border border-emerald-300/60 rounded-2xl flex items-center justify-between text-xs text-emerald-900">
+          <span class="font-medium" id="active-break-title">Sin break activo</span>
+          <span class="font-mono font-bold bg-white/80 px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800" id="active-break-timer">00:00</span>
+        </div>
+
+        <!-- Break Cards Container -->
+        <div class="space-y-3.5 my-auto">
+          
+          <!-- 1. Almuerzo Card -->
+          <div class="bg-white/90 border border-emerald-100 rounded-2xl p-4 shadow-sm hover:shadow-mint transition-all">
+            <div class="flex justify-between items-center mb-2">
+              <div class="flex items-center gap-2">
+                <div class="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-800">Almuerzo</h3>
+                  <p class="text-[11px] text-slate-500" id="lunch-allocation-text">L-V: 30 min | Sáb: 1 hr</p>
+                </div>
+              </div>
+              <span id="lunch-time-display" class="font-mono text-base font-bold text-emerald-800">30:00</span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-100 rounded-full h-2 mb-3 overflow-hidden">
+              <div id="lunch-progress-bar" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2">
+              <button id="btn-start-lunch" onclick="toggleBreak('lunch')" class="flex-1 py-1.5 px-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                </svg>
+                <span id="btn-lunch-text">Iniciar Almuerzo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Baño / Pausa Corta Card -->
+          <div class="bg-white/90 border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-sm transition-all">
+            <div class="flex justify-between items-center mb-2">
+              <div class="flex items-center gap-2">
+                <div class="p-1.5 bg-teal-100 text-teal-700 rounded-lg">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-800">Baño</h3>
+                  <p class="text-[11px] text-slate-500" id="bath-allocation-text">L-V: 10 min | Sáb: 15 min</p>
+                </div>
+              </div>
+              <span id="bath-time-display" class="font-mono text-base font-bold text-teal-800">10:00</span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-100 rounded-full h-2 mb-3 overflow-hidden">
+              <div id="bath-progress-bar" class="bg-teal-400 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2">
+              <button id="btn-start-bath" onclick="toggleBreak('bath')" class="flex-1 py-1.5 px-3 bg-teal-600 hover:bg-teal-700 text-white font-medium text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                </svg>
+                <span id="btn-bath-text">Iniciar Baño</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Footer Flip Back & Reset -->
+        <footer class="pt-2 border-t border-emerald-200/60 flex items-center justify-between text-xs">
+          <button onclick="resetBreaks()" class="text-slate-400 hover:text-rose-600 transition-colors flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Reiniciar hoy</span>
+          </button>
+          
+          <button onclick="flipCard()" class="py-2 px-4 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold rounded-xl transition-all shadow-sm flex items-center gap-2">
+            <span>Volver al Reloj</span>
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </button>
+        </footer>
+
+      </section>
+
+    </div>
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // Configuración Completa de Carteras y Horarios
+    const PORTFOLIO_CONFIGS = {
+      CMR_FALABELLA: {
+        name: "CMR Falabella",
+        schedule: {
+          1: { start: "10:30", end: "17:00", label: "Lunes", lunchMins: 30, bathMins: 10 },
+          2: { start: "10:30", end: "17:00", label: "Martes", lunchMins: 30, bathMins: 10 },
+          3: { start: "10:30", end: "17:00", label: "Miércoles", lunchMins: 30, bathMins: 10 },
+          4: { start: "10:30", end: "17:00", label: "Jueves", lunchMins: 30, bathMins: 10 },
+          5: { start: "10:30", end: "17:00", label: "Viernes", lunchMins: 30, bathMins: 10 },
+          6: { start: "09:00", end: "18:00", label: "Sábado", lunchMins: 60, bathMins: 15 },
+          0: null
+        }
+      },
+      CARTERA_GENERAL: {
+        name: "Cartera General",
+        schedule: {
+          1: { start: "09:00", end: "18:00", label: "Lunes", lunchMins: 60, bathMins: 15 },
+          2: { start: "09:00", end: "18:00", label: "Martes", lunchMins: 60, bathMins: 15 },
+          3: { start: "09:00", end: "18:00", label: "Miércoles", lunchMins: 60, bathMins: 15 },
+          4: { start: "09:00", end: "18:00", label: "Jueves", lunchMins: 60, bathMins: 15 },
+          5: { start: "09:00", end: "18:00", label: "Viernes", lunchMins: 60, bathMins: 15 },
+          6: { start: "09:00", end: "14:00", label: "Sábado", lunchMins: 0, bathMins: 15 },
+          0: null
+        }
+      }
+    };
+
+    const DAYS_SPANISH = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+    // App State
+    let currentPortfolioKey = localStorage.getItem('smart_portfolio_key') || 'CMR_FALABELLA';
+    let isFlipped = false;
+    let activeBreakType = null;
+    let breakTimerInterval = null;
+    let wakeLock = null;
+
+    let breakState = {
+      date: new Date().toDateString(),
+      lunchRemaining: 0,
+      lunchMax: 0,
+      bathRemaining: 0,
+      bathMax: 0,
+    };
+
+    function initBreakState() {
+      const now = new Date();
+      const dayOfWeek = now.getDay();
+      const portfolio = PORTFOLIO_CONFIGS[currentPortfolioKey];
+      const config = portfolio.schedule[dayOfWeek];
+
+      const maxLunchSecs = config ? config.lunchMins * 60 : 0;
+      const maxBathSecs = config ? config.bathMins * 60 : 0;
+
+      const saved = localStorage.getItem(`smart_break_state_${currentPortfolioKey}`);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.date === now.toDateString()) {
+            breakState = parsed;
+            return;
+          }
+        } catch(e) {}
+      }
+
+      breakState = {
+        date: now.toDateString(),
+        lunchRemaining: maxLunchSecs,
+        lunchMax: maxLunchSecs,
+        bathRemaining: maxBathSecs,
+        bathMax: maxBathSecs
+      };
+      saveBreakState();
+    }
+
+    function saveBreakState() {
+      localStorage.setItem(`smart_break_state_${currentPortfolioKey}`, JSON.stringify(breakState));
+    }
+
+    function changePortfolio(newKey) {
+      currentPortfolioKey = newKey;
+      localStorage.setItem('smart_portfolio_key', newKey);
+      if (activeBreakType) {
+        activeBreakType = null;
+        clearInterval(breakTimerInterval);
+      }
+      initBreakState();
+      renderBreakUI();
+      updateTracker();
+    }
+
+    function flipCard() {
+      isFlipped = !isFlipped;
+      const card = document.getElementById('card-inner');
+      if (isFlipped) {
+        card.classList.add('rotate-y-180');
+      } else {
+        card.classList.remove('rotate-y-180');
+      }
+    }
+
+    function formatMMSS(totalSeconds) {
+      const m = Math.floor(Math.max(0, totalSeconds) / 60);
+      const s = Math.floor(Math.max(0, totalSeconds) % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatTimeComponent(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function formatDuration(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return `${formatTimeComponent(hours)}h ${formatTimeComponent(minutes)}m ${formatTimeComponent(seconds)}s`;
+    }
+
+    function parseTimeString(timeStr, targetDate) {
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      const d = new Date(targetDate);
+      d.setHours(hours, minutes, 0, 0);
+      return d;
+    }
+
+    function renderBreakUI() {
+      document.getElementById('lunch-time-display').innerText = formatMMSS(breakState.lunchRemaining);
+      document.getElementById('bath-time-display').innerText = formatMMSS(breakState.bathRemaining);
+
+      const lunchPct = breakState.lunchMax > 0 ? (breakState.lunchRemaining / breakState.lunchMax) * 100 : 0;
+      const bathPct = breakState.bathMax > 0 ? (breakState.bathRemaining / breakState.bathMax) * 100 : 0;
+
+      document.getElementById('lunch-progress-bar').style.width = `${Math.max(0, lunchPct)}%`;
+      document.getElementById('bath-progress-bar').style.width = `${Math.max(0, bathPct)}%`;
+
+      const btnLunchText = document.getElementById('btn-lunch-text');
+      const btnBathText = document.getElementById('btn-bath-text');
+      const activeBanner = document.getElementById('active-break-banner');
+      const activeTitle = document.getElementById('active-break-title');
+      const activeTimer = document.getElementById('active-break-timer');
+      const badgeStatus = document.getElementById('break-badge-status');
+
+      if (activeBreakType === 'lunch') {
+        btnLunchText.innerText = "Pausar Almuerzo";
+        btnBathText.innerText = "Iniciar Baño";
+        activeBanner.className = "my-3 py-2 px-3.5 bg-emerald-200/80 border border-emerald-400/80 rounded-2xl flex items-center justify-between text-xs text-emerald-950 shadow-sm animate-pulse";
+        activeTitle.innerText = "En pausa de Almuerzo";
+        activeTimer.innerText = formatMMSS(breakState.lunchRemaining);
+        badgeStatus.innerText = "Almuerzo Activo";
+        badgeStatus.className = "ml-auto text-[10px] bg-emerald-900 border border-emerald-500 text-emerald-200 px-2 py-0.5 rounded-full font-mono animate-pulse";
+      } else if (activeBreakType === 'bath') {
+        btnLunchText.innerText = "Iniciar Almuerzo";
+        btnBathText.innerText = "Pausar Baño";
+        activeBanner.className = "my-3 py-2 px-3.5 bg-teal-200/80 border border-teal-400/80 rounded-2xl flex items-center justify-between text-xs text-teal-950 shadow-sm animate-pulse";
+        activeTitle.innerText = "En pausa de Baño";
+        activeTimer.innerText = formatMMSS(breakState.bathRemaining);
+        badgeStatus.innerText = "Baño Activo";
+        badgeStatus.className = "ml-auto text-[10px] bg-teal-900 border border-teal-500 text-teal-200 px-2 py-0.5 rounded-full font-mono animate-pulse";
+      } else {
+        btnLunchText.innerText = "Iniciar Almuerzo";
+        btnBathText.innerText = "Iniciar Baño";
+        activeBanner.className = "my-3 py-2 px-3.5 bg-slate-100/80 border border-slate-200 rounded-2xl flex items-center justify-between text-xs text-slate-600";
+        activeTitle.innerText = "Sin descanso activo";
+        activeTimer.innerText = "00:00";
+        badgeStatus.innerText = "Disponibles";
+        badgeStatus.className = "ml-auto text-[10px] bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 px-2 py-0.5 rounded-full font-mono";
+      }
+    }
+
+    function toggleBreak(type) {
+      if (activeBreakType === type) {
+        activeBreakType = null;
+        clearInterval(breakTimerInterval);
+      } else {
+        activeBreakType = type;
+        clearInterval(breakTimerInterval);
+
+        breakTimerInterval = setInterval(() => {
+          if (activeBreakType === 'lunch') {
+            if (breakState.lunchRemaining > 0) {
+              breakState.lunchRemaining--;
+            } else {
+              activeBreakType = null;
+              clearInterval(breakTimerInterval);
+              alert("¡Atención! Tu tiempo de almuerzo ha finalizado.");
+            }
+          } else if (activeBreakType === 'bath') {
+            if (breakState.bathRemaining > 0) {
+              breakState.bathRemaining--;
+            } else {
+              activeBreakType = null;
+              clearInterval(breakTimerInterval);
+              alert("¡Atención! Tu tiempo de baño ha finalizado.");
+            }
+          }
+          saveBreakState();
+          renderBreakUI();
+        }, 1000);
+      }
+      saveBreakState();
+      renderBreakUI();
+    }
+
+    function resetBreaks() {
+      if (confirm("¿Deseas reiniciar los tiempos de break asignados para el día de hoy en esta cartera?")) {
+        const now = new Date();
+        const portfolio = PORTFOLIO_CONFIGS[currentPortfolioKey];
+        const config = portfolio.schedule[now.getDay()];
+        breakState.lunchRemaining = config ? config.lunchMins * 60 : 0;
+        breakState.bathRemaining = config ? config.bathMins * 60 : 0;
+        if (activeBreakType) {
+          activeBreakType = null;
+          clearInterval(breakTimerInterval);
+        }
+        saveBreakState();
+        renderBreakUI();
+      }
+    }
+
+    function updateTracker() {
+      const now = new Date();
+      const dayOfWeek = now.getDay();
+      
+      document.getElementById('current-day-text').innerText = `${DAYS_SPANISH[dayOfWeek]}, ${now.toLocaleDateString('es-ES', { month: 'short', day: 'numeric' })}`;
+      document.getElementById('live-time').innerText = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('lock-time-live').innerText = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      const portfolio = PORTFOLIO_CONFIGS[currentPortfolioKey];
+      const config = portfolio.schedule[dayOfWeek];
+
+      const badge = document.getElementById('status-badge');
+      const badgeDot = document.getElementById('status-dot');
+      const badgeText = document.getElementById('status-text');
+      const timerLabel = document.getElementById('timer-label');
+      const countdownDisplay = document.getElementById('countdown-display');
+      const progressBar = document.getElementById('progress-bar');
+      const progressPercent = document.getElementById('progress-percent');
+      const scheduleText = document.getElementById('today-schedule');
+      const breakDayInfo = document.getElementById('break-day-info');
+
+      if (!config) {
+        scheduleText.innerText = "Día Libre";
+        breakDayInfo.innerText = "Domingo - Día de descanso laboral";
+        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 border bg-indigo-950/50 border-indigo-700/50 text-indigo-300";
+        badgeDot.className = "w-2 h-2 rounded-full bg-indigo-400";
+        badgeText.innerText = "Día de Descanso";
+        timerLabel.innerText = "Estado";
+        countdownDisplay.innerText = "¡A Disfrutar!";
+        progressBar.style.width = "100%";
+        progressPercent.innerText = "100%";
+        return;
+      }
+
+      scheduleText.innerText = `${config.start} - ${config.end}`;
+      breakDayInfo.innerText = `${DAYS_SPANISH[dayOfWeek]} (${config.lunchMins}m almuerzo, ${config.bathMins}m baño)`;
+      document.getElementById('lunch-allocation-text').innerText = `Asignados hoy: ${config.lunchMins} min`;
+      document.getElementById('bath-allocation-text').innerText = `Asignados hoy: ${config.bathMins} min`;
+
+      const startTime = parseTimeString(config.start, now);
+      const endTime = parseTimeString(config.end, now);
+
+      if (now < startTime) {
+        const diff = startTime - now;
+        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 border bg-amber-950/50 border-amber-700/50 text-amber-300";
+        badgeDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+        badgeText.innerText = "Previo a la Jornada";
+        timerLabel.innerText = "Falta para Iniciar";
+        countdownDisplay.innerText = formatDuration(diff);
+        progressBar.style.width = "0%";
+        progressPercent.innerText = "0%";
+      } else if (now >= startTime && now <= endTime) {
+        const totalShiftMs = endTime - startTime;
+        const elapsedMs = now - startTime;
+        const remainingMs = endTime - now;
+        const percentage = Math.min(100, Math.max(0, (elapsedMs / totalShiftMs) * 100));
+
+        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 border bg-emerald-950/50 border-emerald-700/50 text-emerald-300";
+        badgeDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+        badgeText.innerText = "En Jornada Laboral";
+        timerLabel.innerText = "Tiempo para Salir";
+        countdownDisplay.innerText = formatDuration(remainingMs);
+        progressBar.style.width = `${percentage.toFixed(1)}%`;
+        progressPercent.innerText = `${percentage.toFixed(1)}%`;
+      } else {
+        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4 border bg-cyan-950/50 border-cyan-700/50 text-cyan-300";
+        badgeDot.className = "w-2 h-2 rounded-full bg-cyan-400";
+        badgeText.innerText = "Jornada Finalizada";
+        timerLabel.innerText = "Estado";
+        countdownDisplay.innerText = "¡Hora de irse!";
+        progressBar.style.width = "100%";
+        progressPercent.innerText = "100%";
+      }
+    }
+
+    // Modal Lock Screen & Anti-Sleep API
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {
+        console.log("Wake Lock API error or not supported:", err);
+      }
+    }
+
+    function openLockPrompt() {
+      const reason = prompt("Indica el motivo del bloqueo (Ej: Almuerzo, Baño, Pausa Activa):", "EN PAUSA / BREAK");
+      if (reason === null) return;
+
+      const note = prompt("Mensaje personalizado para tu supervisor (opcional):", "Regreso en unos minutos");
+      
+      document.getElementById('lock-reason-display').innerText = reason.toUpperCase() || "EN PAUSA";
+      document.getElementById('lock-note-display').innerText = `"${note || 'Sin observaciones'}"`;
+      document.getElementById('lock-portfolio-tag').innerText = `CARTERA: ${PORTFOLIO_CONFIGS[currentPortfolioKey].name.toUpperCase()}`;
+
+      document.getElementById('lock-screen-overlay').classList.remove('hidden');
+      document.getElementById('lock-screen-overlay').classList.add('flex');
+
+      requestWakeLock();
+    }
+
+    function deactivateLockScreen() {
+      document.getElementById('lock-screen-overlay').classList.add('hidden');
+      document.getElementById('lock-screen-overlay').classList.remove('flex');
+      if (wakeLock !== null) {
+        wakeLock.release().then(() => { wakeLock = null; });
+      }
+    }
+
+    // Sync portfolio select UI
+    document.getElementById('portfolio-select').value = currentPortfolioKey;
+
+    // Start App
+    initBreakState();
+    renderBreakUI();
+    updateTracker();
+    setInterval(updateTracker, 1000);
+  </script>
+</body>
+</html>
